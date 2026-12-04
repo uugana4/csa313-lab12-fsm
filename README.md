@@ -89,3 +89,35 @@ stateDiagram-v2
 **Хамгийн богино сөрөг жишээ (counterexample):** эхний бохь = 1, дараалал = `[insertCoin, turnCrank]`, зөрчигдсөн инвариант **I3** (`hasCoin == true <=> state == READY`), гүн 2. Гүн 0 ба 1-д зөрчил олдоогүй тул 2 алхамтай энэ жишээ хамгийн богино байна. Эцсийн төлөв нь SOLD_OUT (READY биш), тэгэхээр I3-ын дагуу `hasCoin` false байх ёстой байсан ч true байна гэсэн үг.
 
 **Яагаад Хэсэг B-ийн тестүүд үүнийг барьсангүй вэ:** Яг энэ дарааллыг B-ийн `ready_turnCrank_lastGumball_goesToSoldOut` тест гүйцэтгэдэг (`new GumballMachine(1)`, `insertCoin()`, `turnCrank()`), тэгэхээр дарааллыг тест алдаагүй "дайрсан". Гэхдээ тест зөвхөн төлөв (SOLD_OUT), буцаах утга (true), үлдэгдэл (0), `dispensed` (1)-ийг шалгадаг бөгөөд `hasCoin`-ийг огт шалгадаггүй. Тиймээс алдаатай талбар нь assert-д орсонгүй, 16 тест ногоон хэвээр байсан. Checker нь тусгай тестийн хүлээлтээс биш инвариантаас (I3) шалгадаг тул бүх дарааллын төгсгөлд `hasCoin`-ийг төлөвтэй харьцуулж алдааг олсон.
+
+## D: Алдааг засах ба дахин баталгаажуулах
+
+**Алдааны шалтгаан:** Сөрөг жишээ `[insertCoin, turnCrank]` (эхний бохь = 1) дээр `turnCrank()` сүүлчийн бохийг гаргаад `SOLD_OUT` болдог боловч `hasCoin` нь `true`-ээр «мартагдсан» байв: `gumballs > 0` салаанд `hasCoin = false` байсан ч `SOLD_OUT` руу орох салаанд байгаагүй. Иймээс `state == SOLD_OUT` үед `hasCoin == true` болж I3 зөрчигдсөн.
+
+**D1 (регресс тест, засвараас өмнө):** сөрөг жишээний дарааллыг `GumballMachineTest.regression_insertCoinThenTurnCrank_lastGumball_hasCoinFalse_I3` энгийн JUnit тест болгон нэмсэн (commit `a976492`). Засвараас өмнө ажиллуулахад **улаан**: `Tests run: 17, Failures: 1`, `expected: <false> but was: <true>` (`results/mvn-test-regression-red.txt`).
+
+**D2 (засвар):** `src/main` нь зөвхөн энэ commit-д өөрчлөгдсөн, нэг мөр нэмэгдсэн:
+
+```diff
+--- a/src/main/java/mn/edu/must/sqat/GumballMachine.java
++++ b/src/main/java/mn/edu/must/sqat/GumballMachine.java
+@@ -64,6 +64,7 @@ public class GumballMachine {
+             hasCoin = false;
+             state = State.IDLE;
+         } else {
++            hasCoin = false;
+             state = State.SOLD_OUT;
+         }
+         return true;
+```
+
+**Засварын дараах үр дүн:**
+
+| Хэмжилт | Файл | Үр дүн |
+|---------|------|--------|
+| Регресс тест, засвараас өмнө | `results/mvn-test-regression-red.txt` | Tests run: 17, Failures: 1 (улаан) |
+| Checker, засвараас өмнө | `results/checker-bug.txt` | 4095 шалгасан, 196 зөрчилтэй |
+| Checker, засварын дараа | `results/checker-clean.txt` | 4095 шалгасан (хоосон дарааллыг тоолохгүй 4092), **0 зөрчилтэй**, «Гүн 5 хүртэл зөрчил олдсонгүй» |
+| Бүх тест, засварын дараа | `results/mvn-test-final.txt` | **Tests run: 18, Failures: 0**, BUILD SUCCESS (GumballMachineTest 17, ExplorerTest 1) |
+
+**«Гүн 5-д зөрчилгүй» нь «алдаагүй» гэсэн баталгаа мөн үү?** Үгүй. Checker нь зөвхөн бидний тодорхойлсон хүрээнд (эхний бохь 0, 1, 3; 4 event; `refill`-д зөвхөн 2; гүн ≤ 5) I1, I2, I3 инвариантыг бүх дарааллаар шалгасан тул энэ хүрээн дотор зөрчил байхгүй гэдгийг батална. Гүн 5-аас урт дараалал, бусад эхний утга, `refill`-ийн бусад хэмжээ, мөн I1-I3-аар илрэхгүй алдаа (жишээ нь буруу `dispensed` тоо эсвэл буруу буцаах утга) энэ хайлтаас гадуур үлддэг.
