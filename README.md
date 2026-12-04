@@ -40,3 +40,30 @@ stateDiagram-v2
     SOLD_OUT --> SOLD_OUT : turnCrank / үл тоомсорлоно (false)
     SOLD_OUT --> IDLE : refill(n) [n > 0] / gumballs += n (true)
 ```
+
+## B: Шилжилтийн 100% хамралттай тестүүд
+
+Шилжилт бүрд нэг тест (`src/test/java/mn/edu/must/sqat/GumballMachineTest.java`). Тест бүр тухайн төлөвт хүргэх богино бэлтгэл, event-ийн дуудалт, дараа нь очих төлөв, буцаах утга, үлдэгдэл ба `dispensed`-ийг шалгана.
+
+| № | Эх төлөв | Event | Guard | Очих төлөв | Тестийн нэр |
+|---|----------|-------|-------|------------|-------------|
+| И1 | [*] | new GumballMachine(n) | n > 0 | IDLE | `init_positiveGumballs_startsIdle` |
+| И2 | [*] | new GumballMachine(n) | n == 0 | SOLD_OUT | `init_zeroGumballs_startsSoldOut` |
+| 1 | IDLE | insertCoin | - | READY | `idle_insertCoin_goesToReady` |
+| 2 | IDLE | ejectCoin | - | IDLE | `idle_ejectCoin_ignored` |
+| 3 | IDLE | turnCrank | - | IDLE | `idle_turnCrank_ignored` |
+| 4 | IDLE | refill(n) | n > 0 | IDLE | `idle_refill_addsGumballsStaysIdle` |
+| 5 | READY | insertCoin | - | READY | `ready_insertCoin_ignored` |
+| 6 | READY | ejectCoin | - | IDLE | `ready_ejectCoin_goesToIdle` |
+| 7 | READY | turnCrank | gumballs > 1 | IDLE | `ready_turnCrank_moreThanOneLeft_goesToIdle` |
+| 8 | READY | turnCrank | gumballs == 1 | SOLD_OUT | `ready_turnCrank_lastGumball_goesToSoldOut` |
+| 9 | READY | refill(n) | n > 0 | READY | `ready_refill_addsGumballsStaysReady` |
+| 10 | SOLD_OUT | insertCoin | - | SOLD_OUT | `soldOut_insertCoin_rejected` |
+| 11 | SOLD_OUT | ejectCoin | - | SOLD_OUT | `soldOut_ejectCoin_ignored` |
+| 12 | SOLD_OUT | turnCrank | - | SOLD_OUT | `soldOut_turnCrank_ignored` |
+| 13 | SOLD_OUT | refill(n) | n > 0 | IDLE | `soldOut_refill_goesToIdle` |
+| + | дурын | refill(n) | n <= 0 | өөрчлөлтгүй | `refill_nonPositive_ignored` |
+
+`mvn clean test 2>&1 | tee results/mvn-test-B.txt` үр дүн: **Tests run: 16, Failures: 0, Errors: 0, Skipped: 0**, BUILD SUCCESS. Бүх тест ногоон.
+
+**Юу батлав, юу батлаж чадсангүй:** 16 тест ногоон тул 13 шилжилт ба эхлэлийн 2 шилжилт тус бүр, өөрсдийн бэлтгэсэн эхлэлийн төлөвөөс нэг алхам хийхэд очих төлөв, буцаах утга, үлдэгдэл, `dispensed` зөв гэдгийг баталж байна. Харин эдгээр тест `hasCoin`-ийг огт шалгадаггүй тул I3 инвариантын талаар юу ч батлахгүй. Мөн тест бүр нэг шилжилтийг тусад нь шалгадаг тул олон event дараалан хийх үеийн төлөв, талбаруудын нийцлийг батлаж чадахгүй.
