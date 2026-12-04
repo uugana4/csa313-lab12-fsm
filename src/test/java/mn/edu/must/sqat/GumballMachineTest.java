@@ -158,4 +158,17 @@ class GumballMachineTest {
         assertEquals(IDLE, m.getState());
         assertEquals(3, m.getGumballs());
     }
+
+    // ---- Регресс: ExplorerTest-ийн сөрөг жишээ ----
+    // Эхний бохь = 1, дараалал [insertCoin, turnCrank] нь I3-ыг зөрчсөн
+    // (hasCoin == true <=> state == READY).
+
+    @Test
+    void regression_insertCoinThenTurnCrank_lastGumball_hasCoinFalse_I3() {
+        GumballMachine m = new GumballMachine(1);
+        m.insertCoin();
+        m.turnCrank();
+        assertEquals(SOLD_OUT, m.getState());
+        assertFalse(m.hasCoin());
+    }
 }
